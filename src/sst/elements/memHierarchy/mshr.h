@@ -19,6 +19,7 @@
 #include <list>
 
 #include <map>
+#include <unordered_map>
 #include <string>
 #include <sstream>
 
@@ -179,7 +180,7 @@ struct MSHRRegister {
     void removePendingRetry() { pending_retries_--; }
 };
 
-typedef map<Addr, MSHRRegister> MSHRBlock;
+typedef std::unordered_map<Addr, MSHRRegister> MSHRBlock;
 
 /**
  *  Implements an MSHR with entries of type mshrEntry

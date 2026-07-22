@@ -23,6 +23,7 @@
 
 #include "sst/elements/memHierarchy/memEvent.h"
 #include "sst/elements/memHierarchy/customcmd/customCmdMemory.h"
+#include <unordered_map>
 
 namespace SST {
 namespace MemHierarchy {
@@ -327,7 +328,7 @@ protected:
 
     uint32_t m_reqId;
 
-    typedef std::map<uint32_t,BaseReq*> PendingRequests;
+    typedef std::unordered_map<uint32_t,BaseReq*> PendingRequests;
 
     std::deque<BaseReq*>    m_requestQueue;
     PendingRequests         m_pendingRequests;

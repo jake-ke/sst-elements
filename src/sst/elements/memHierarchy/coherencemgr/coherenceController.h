@@ -26,6 +26,7 @@
 #include <sst/core/output.h>
 
 #include "util.h"
+#include <unordered_map>
 #include "sst/elements/memHierarchy/cacheListener.h"
 #include "sst/elements/memHierarchy/mshr.h"
 #include "sst/elements/memHierarchy/memLinkBase.h"
@@ -333,7 +334,12 @@ protected:
         LatencyStat(uint64_t t, Command c, int m) : time(t), cmd(c), missType(m) { }
     };
 
-    std::map<SST::Event::id_type, LatencyStat> startTimes_;
+    struct EventIdHash {
+        size_t operator()(const SST::Event::id_type& id) const noexcept {
+            return std::hash<uint64_t>()(id.first) ^ (std::hash<uint32_t>()(id.second) + 0x9e3779b97f4a7c15ULL);
+        }
+    };
+    std::unordered_map<SST::Event::id_type, LatencyStat, EventIdHash> startTimes_;
 
     /* When internally monitoring a timeout period, a coherence controller may need to re-enable the cache's clock */
     std::function<void()> reenableClock_;

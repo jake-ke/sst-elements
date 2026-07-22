@@ -26,6 +26,7 @@
 #include "sst/elements/memHierarchy/memLinkBase.h"
 #include "sst/elements/memHierarchy/membackend/backing.h"
 #include "sst/elements/memHierarchy/customcmd/customCmdMemory.h"
+#include <unordered_map>
 
 namespace SST {
 namespace MemHierarchy {
@@ -177,7 +178,12 @@ protected:
 
 private:
 
-    std::map<SST::Event::id_type, MemEventBase*> outstandingEvents_; // For sending responses. Expect backend to respond to ALL requests so that we know the execution order
+    struct EventIdHash {
+        size_t operator()(const SST::Event::id_type& id) const noexcept {
+            return std::hash<uint64_t>()(id.first) ^ (std::hash<uint32_t>()(id.second) + 0x9e3779b97f4a7c15ULL);
+        }
+    };
+    std::unordered_map<SST::Event::id_type, MemEventBase*, EventIdHash> outstandingEvents_; // For sending responses. Expect backend to respond to ALL requests so that we know the execution order
 
     void handleCustomEvent(MemEventBase* ev);
 
