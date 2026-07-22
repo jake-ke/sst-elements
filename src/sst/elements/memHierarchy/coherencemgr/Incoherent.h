@@ -261,6 +261,7 @@ public:
     virtual bool handleGetSResp(MemEvent * event, bool inMSHR);
     virtual bool handleGetXResp(MemEvent * event, bool inMSHR);
     virtual bool handleFlushLineResp(MemEvent * event, bool inMSHR);
+    virtual bool handleAckPut(MemEvent * event, bool inMSHR);
     virtual bool handleNULLCMD(MemEvent * event, bool inMSHR);
     virtual bool handleNACK(MemEvent * event, bool inMSHR);
 
@@ -282,6 +283,7 @@ public:
             Command::FlushLineResp,
             Command::PutE,
             Command::PutM,
+            Command::AckPut,
             Command::NULLCMD,
             Command::NACK };
         return cmds;

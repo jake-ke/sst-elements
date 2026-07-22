@@ -182,6 +182,7 @@ private:
     void handleCustomEvent(MemEventBase* ev);
 
     bool backing_outscreen_;
+    bool sendWritebackAcks_;    // Ack writebacks (PutM) so a noninclusive cache above can serialize reads behind them
 };
 
 }}
