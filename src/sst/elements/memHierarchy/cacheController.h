@@ -300,6 +300,7 @@ private:
     int                         requestsThisCycle_;
     std::vector<bool>           bankStatus_;
     std::set<Addr>              addrsThisCycle_;
+    std::set<Addr>              rejectedAddrsThisCycle_; // Addresses whose (older) request was rejected this cycle; later same-address requests must also reject to preserve same-address order
     std::list<MemEventBase*>    retryBuffer_;
     std::list<MemEventBase*>    eventBuffer_;
     std::queue<MemEventBase*>   prefetchBuffer_;
