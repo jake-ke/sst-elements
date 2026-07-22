@@ -248,6 +248,10 @@ public:
 
     MemEventInitCoherence * getInitCoherenceEvent();
 
+    /* Handle a writeback acknowledgement (PutM ack) so a same-line request
+       stalled behind an in-flight writeback can be replayed. */
+    bool handleAckPut(MemEvent * event, bool inMSHR);
+
     std::set<Command> getValidReceiveEvents() {
         std::set<Command> cmds = { Command::GetS,
             Command::GetX,
@@ -260,6 +264,7 @@ public:
             Command::GetXResp,
             Command::WriteResp,
             Command::FlushLineResp,
+            Command::AckPut,
             Command::NACK };
         return cmds;
     }

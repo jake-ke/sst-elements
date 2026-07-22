@@ -380,6 +380,13 @@ bool Incoherent::handlePutM(MemEvent * event, bool inMSHR) {
 }
 
 
+bool Incoherent::handleAckPut(MemEvent * event, bool inMSHR) {
+    // Clears the in-flight-writeback MSHR entry inserted at eviction time and
+    // replays any request that stalled behind it.
+    cleanUpAfterResponse(event);
+    return true;
+}
+
 bool Incoherent::handleGetSResp(MemEvent * event, bool inMSHR) {
     Addr addr = event->getBaseAddr();
     PrivateCacheLine * line = cacheArray_->lookup(addr, false);
@@ -609,6 +616,12 @@ bool Incoherent::handleEviction(Addr addr, PrivateCacheLine* &line, dbgin &diStr
             break;
         case M:
             sendWriteback(Command::PutM, line, true);
+            // Track the in-flight writeback so a subsequent request to this line
+            // stalls until memory has absorbed it (and acks). Without this, a racing
+            // read can reach memory before the writeback lands and, with no
+            // coherence, the stale value is cached permanently.
+            if (recvWritebackAck_)
+                mshr_->insertWriteback(line->getAddr(), false);
             line->setState(I);
             if (mem_h_is_debug_addr(line->getAddr()))
                 printDebugAlloc(false, line->getAddr(), "Writeback");
@@ -790,7 +803,11 @@ void Incoherent::forwardByDestination(MemEventBase* ev, Cycle_t timestamp) {
  *************************/
 
 MemEventInitCoherence * Incoherent::getInitCoherenceEvent() {
-    return new MemEventInitCoherence(cachename_, Endpoint::Cache, false, false, false, lineSize_, true);
+    // (src, type, inclusive, sends WB Acks, expects WB Acks, line size, tracks presence)
+    // sends-WB-Acks = true: acknowledge writebacks from the level above so it can serialize a
+    // same-line request behind an in-flight dirty writeback (handlePutM already sends the ack
+    // when sendWritebackAck_ is negotiated on).
+    return new MemEventInitCoherence(cachename_, Endpoint::Cache, false, true, false, lineSize_, true);
 }
 
 void Incoherent::recordPrefetchResult(PrivateCacheLine * line, Statistic<uint64_t>* stat) {
