@@ -18,6 +18,7 @@
 #define _H_SST_NEXT_BLOCK_PREFETCH
 
 #include <vector>
+#include <unordered_set>
 
 #include <sst/core/event.h>
 #include <sst/core/sst_types.h>
@@ -59,7 +60,9 @@ public:
     SST_ELI_DOCUMENT_STATISTICS(
         { "prefetches_issued", "Number of prefetch requests issued", "prefetches", 1 },
         { "miss_events_processed", "Number of cache misses received", "misses", 2 },
-        { "hit_events_processed", "Number of cache hits received", "hits", 2 }
+        { "hit_events_processed", "Number of cache hits received", "hits", 2 },
+        { "prefetches_used", "Number of prefetch requests that were used", "prefetches", 1 },
+        { "prefetches_unused", "Number of prefetch requests that were evicted unused", "prefetches", 1 },
     )
 
 
@@ -71,10 +74,13 @@ public:
 private:
     std::vector<Event::HandlerBase*> registeredCallbacks;
     uint64_t blockSize;
+    std::unordered_set<Addr> prefetchTable;  // Track addresses that were prefetched
 
     Statistic<uint64_t>* statPrefetchEventsIssued;
     Statistic<uint64_t>* statMissEventsProcessed;
     Statistic<uint64_t>* statHitEventsProcessed;
+    Statistic<uint64_t>* statPrefetchUsed;
+    Statistic<uint64_t>* statPrefetchUnused;
 
 };
 
