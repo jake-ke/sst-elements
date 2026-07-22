@@ -549,7 +549,7 @@ void MemController::handleCustomEvent(MemEventBase * ev) {
 
 void MemController::handleMemResponse( Event::id_type id, uint32_t flags ) {
 
-    std::map<SST::Event::id_type,MemEventBase*>::iterator it = outstandingEvents_.find(id);
+    auto it = outstandingEvents_.find(id);
     if (it == outstandingEvents_.end())
         out.fatal(CALL_INFO, -1, "%s, ERROR: Memory controller received unrecognized response ID: %" PRIu64 ", %" PRIu32 "", getName().c_str(), id.first, id.second);
 
@@ -854,7 +854,7 @@ void MemController::printStatus(Output &statusOut) {
     statusOut.output("MemHierarchy::MemoryController %s\n", getName().c_str());
 
     statusOut.output("  Outstanding events: %zu\n", outstandingEvents_.size());
-    for (std::map<SST::Event::id_type, MemEventBase*>::iterator it = outstandingEvents_.begin(); it != outstandingEvents_.end(); it++) {
+    for (auto it = outstandingEvents_.begin(); it != outstandingEvents_.end(); it++) {
         statusOut.output("    %s\n", it->second->getVerboseString(dlevel).c_str());
     }
 
