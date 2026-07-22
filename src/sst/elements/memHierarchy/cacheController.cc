@@ -119,6 +119,7 @@ bool Cache::clockTick(Cycle_t time) {
         bankStatus_[bank] = false;
 
     addrsThisCycle_.clear();
+    rejectedAddrsThisCycle_.clear();
 
     // Handle events from each of the buffers
     // 1. Retry buffer      -> Events that need to be retried, e.g., were stalled due to a pending action that is now resolved
@@ -253,6 +254,18 @@ bool Cache::processEvent(MemEventBase* ev, bool retry) {
 
     Addr addr = event->getBaseAddr();
 
+    /* Preserve same-address request order: if an older request to this address was
+     * rejected earlier this cycle (e.g., MSHR full), a younger request must not be
+     * allowed to claim resources (such as an MSHR slot freed mid-scan by a response)
+     * ahead of it. Otherwise two same-address requests from one source can be
+     * accepted out of order, which reorders writes and silently loses updates.
+     * Responses are exempt so MSHR-draining events (GetXResp, AckPut, NACK, ...)
+     * always flow and no deadlock is possible. */
+    bool isRequest = CommandClassArr[(int)event->getCmd()] == CommandClass::Request;
+    if (isRequest && rejectedAddrsThisCycle_.find(addr) != rejectedAddrsThisCycle_.end()) {
+        return false;
+    }
+
     /* Arbitrate cache access - bank/link. Reject request on failure */
     if (!arbitrateAccess(addr)) { // Disallow multiple requests to same line and/or bank in a single cycle
         if (mem_h_is_debug_addr(addr)) {
@@ -262,6 +275,8 @@ bool Cache::processEvent(MemEventBase* ev, bool retry) {
                     getCurrentSimCycle(), timestamp_, getName().c_str(), CommandString[(int)event->getCmd()],
                     addr, id.str().c_str(), "", "", "Stall", "(bank busy)");
         }
+        if (isRequest)
+            rejectedAddrsThisCycle_.insert(addr); // Keep same-address order across the rest of this cycle's scan
         return false;
     }
 
@@ -369,6 +384,8 @@ bool Cache::processEvent(MemEventBase* ev, bool retry) {
 
     if (accepted)
         updateAccessStatus(addr);
+    else if (isRequest)
+        rejectedAddrsThisCycle_.insert(addr); // Keep same-address order across the rest of this cycle's scan
 
     return accepted;
 }
